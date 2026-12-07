@@ -2,7 +2,7 @@ name: Scrape Radio Feed
 
 on:
   schedule:
-    - cron: "0 * * * *" # Runs at the top of every hour
+    - cron: "35 * * * *" # Runs around :35 past the hour to prep for the next top of the hour
   workflow_dispatch:     # Lets you click "Run workflow" manually to test
 
 permissions:

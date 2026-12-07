@@ -1,10 +1,11 @@
 import asyncio
 import json
+import re
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import edge_tts
-import re
 
 # Official NWS gridpoint for Washington, D.C. (Sterling/Baltimore office: LWX, grid 96,70)
 NWS_URL = "https://api.weather.gov/gridpoints/LWX/96,70/forecast"
@@ -34,9 +35,15 @@ def get_headline():
         item = root.find("./channel/item/title")
         return item.text.strip() if item is not None else "nothing much happened today"
 
+def get_next_dc_hour():
+    dc_now = datetime.now(ZoneInfo("America/New_York"))
+    next_hour = (dc_now + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+    return next_hour.strftime("%I:00 %p").lstrip("0")
+
 async def generate_dj_audio(weather, headline):
+    upcoming_time = get_next_dc_hour()
     script = (
-        f"Its currently {datetime.now().strftime('%I:%M %p')} and you're listening to Alea"
+        f"It's {upcoming_time} in Washington, D.C., and you're listening to Alea. "
         f"The weather is currently: {weather} "
         f"In the news: {headline}. "
         f"Now let's get back to the music."
@@ -47,7 +54,7 @@ async def generate_dj_audio(weather, headline):
 data = {
     "updated": datetime.now(timezone.utc).isoformat(),
     "weather": get_weather(),
-    "headline":  re.sub(r':.*', '', get_headline())
+    "headline": re.sub(r':.*', '', get_headline())
 }
 
 with open("feed.json", "w", encoding="utf-8") as f:
@@ -57,6 +64,6 @@ print("Updated feed.json:", data)
 
 try:
     asyncio.run(generate_dj_audio(data["weather"], data["headline"]))
-    print("Generated dj_break.mp3")
+    print("Generated dj_break.mp3 for", get_next_dc_hour())
 except Exception as e:
     print(f"TTS generation skipped: {e}")
