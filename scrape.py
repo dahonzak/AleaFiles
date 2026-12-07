@@ -3,18 +3,30 @@ import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
-CITY = "Washington+DC"  # Change to your city (use + for spaces, e.g. "New+York")
+# Official NWS gridpoint for Washington, D.C. (Sterling/Baltimore office: LWX, grid 96,70)
+NWS_URL = "https://api.weather.gov/gridpoints/LWX/96,70/forecast"
+HEADERS = {
+    "User-Agent": "(AleaRadio, https://dahonzak.github.io/AleaFiles/)",
+    "Accept": "application/geo+json"
+}
 
 def get_weather():
-    url = f"https://wttr.in/{CITY}?format=%C+%t"
-    req = urllib.request.Request(url, headers={"User-Agent": "curl/7.68.0"})
-    with urllib.request.urlopen(req, timeout=10) as res:
-        return res.read().decode("utf-8").strip()
+    req = urllib.request.Request(NWS_URL, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=15) as res:
+        data = json.loads(res.read().decode("utf-8"))
+    
+    # Grab the current forecast period (e.g., "Today", "Tonight")
+    period = data["properties"]["periods"][0]
+    name = period["name"]
+    temp = period["temperature"]
+    unit = period["temperatureUnit"]
+    short = period["shortForecast"]
+    return f"{name} in Washington, D.C.: {short}, around {temp}°{unit}."
 
 def get_headline():
     url = "https://feeds.npr.org/1001/rss.xml"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=10) as res:
+    with urllib.request.urlopen(req, timeout=15) as res:
         root = ET.fromstring(res.read())
         item = root.find("./channel/item/title")
         return item.text.strip() if item is not None else "nothing much happened today"
