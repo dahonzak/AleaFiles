@@ -44,7 +44,7 @@ async def generate_dj_audio(weather, headline):
     upcoming_time = get_next_dc_hour()
     script = (
         f"It's {upcoming_time} in Washington, D.C., and you're listening to Alea. "
-        f"The weather is currently: {weather} "
+        f"The weather: {weather} "
         f"In the news: {headline}. "
         f"Now let's get back to the music."
     )
