@@ -1,7 +1,9 @@
+import asyncio
 import json
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
+import edge_tts
 
 # Official NWS gridpoint for Washington, D.C. (Sterling/Baltimore office: LWX, grid 96,70)
 NWS_URL = "https://api.weather.gov/gridpoints/LWX/96,70/forecast"
@@ -31,6 +33,16 @@ def get_headline():
         item = root.find("./channel/item/title")
         return item.text.strip() if item is not None else "nothing much happened today"
 
+async def generate_dj_audio(weather, headline):
+    script = (
+        f"You're listening to Alea FM. "
+        f"Checking the latest weather. {weather} "
+        f"In the news: {headline}. "
+        f"Let's get back to the music."
+    )
+    communicate = edge_tts.Communicate(script, voice="en-US-AndrewNeural", rate="-4%")
+    await communicate.save("dj_break.mp3")
+
 data = {
     "updated": datetime.now(timezone.utc).isoformat(),
     "weather": get_weather(),
@@ -42,20 +54,8 @@ with open("feed.json", "w", encoding="utf-8") as f:
 
 print("Updated feed.json:", data)
 
-import asyncio
-import edge_tts
-
-async def generate_dj_audio(weather, headline):
-    script = (
-        f"You're listening to Alea FM. "
-        f"Checking the latest weather, it's {weather}. "
-        f"In the news: {headline}. "
-        f"Let's get back to the music."
-    )
-    communicate = edge_tts.Communicate(script, voice="en-US-AndrewNeural", rate="-4%")
-    await communicate.save("dj_break.mp3")
-
 try:
-    asyncio.run(generate_dj_audio(weather, headline))
+    asyncio.run(generate_dj_audio(data["weather"], data["headline"]))
+    print("Generated dj_break.mp3")
 except Exception as e:
     print(f"TTS generation skipped: {e}")
