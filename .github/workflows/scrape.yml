@@ -6,7 +6,7 @@ on:
   workflow_dispatch:     # Lets you click "Run workflow" manually to test
 
 permissions:
-  contents: write        # Required so the bot can commit feed.json
+  contents: write        # Required so the bot can commit feed.json and dj_break.mp3
 
 jobs:
   scrape:
@@ -20,13 +20,17 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Install dependencies
+        run: pip install requests edge-tts
+
       - name: Run scraper
         run: python scrape.py
 
-      - name: Commit and push feed.json
+      - name: Commit and push feed and audio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add feed.json
-          git diff --staged --quiet || git commit -m "Update radio feed.json"
+          if [ -f dj_break.mp3 ]; then git add dj_break.mp3; fi
+          git diff --staged --quiet || git commit -m "Update radio feed and DJ audio"
           git push

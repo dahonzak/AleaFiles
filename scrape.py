@@ -41,3 +41,21 @@ with open("feed.json", "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2)
 
 print("Updated feed.json:", data)
+
+import asyncio
+import edge_tts
+
+async def generate_dj_audio(weather, headline):
+    script = (
+        f"You're listening to Alea FM. "
+        f"Checking the latest weather, it's {weather}. "
+        f"In the news: {headline}. "
+        f"Let's get back to the music."
+    )
+    communicate = edge_tts.Communicate(script, voice="en-US-AndrewNeural", rate="-4%")
+    await communicate.save("dj_break.mp3")
+
+try:
+    asyncio.run(generate_dj_audio(weather, headline))
+except Exception as e:
+    print(f"TTS generation skipped: {e}")
